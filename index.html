@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard Quiz App — CodeAlpha Internship</title>
+    <meta name="description" content="Interactive Flashcard Quiz App for studying with 3D flip card animations, full deck CRUD, self-assessment, and local storage persistence. Built for CodeAlpha.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <!-- App Header -->
+    <header class="app-header">
+        <div class="header-container">
+            <a href="#" class="brand">
+                <div class="brand-icon">⚡</div>
+                <div class="brand-text">
+                    <h1>CodeAlpha Flashcards</h1>
+                </div>
+                <span class="brand-badge">Task 1</span>
+            </a>
+
+            <div class="header-actions">
+                <button id="addCardHeaderBtn" class="btn btn-primary" title="Add a new card to this deck">
+                    <span>➕</span> Add Flashcard
+                </button>
+                <button id="newDeckBtn" class="btn btn-secondary" title="Create a new flashcard deck">
+                    <span>📁</span> New Deck
+                </button>
+                <button id="exportBtn" class="btn btn-secondary" title="Export decks to JSON file">
+                    <span>📥</span> Export JSON
+                </button>
+                <button id="importBtn" class="btn btn-secondary" title="Import decks from JSON file">
+                    <span>📤</span> Import
+                </button>
+                <input type="file" id="importFileInput" accept=".json" style="display: none;">
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="main-container">
+        
+        <!-- Deck Selection & Stats Bar -->
+        <section class="deck-bar">
+            <div class="deck-selector-wrapper">
+                <label for="deckSelect" style="font-weight:700; color:var(--text-muted); font-size:0.9rem;">DECK:</label>
+                <select id="deckSelect" class="select-custom"></select>
+            </div>
+
+            <div class="deck-meta">
+                <div class="deck-stat-item">
+                    Total Cards: <span id="totalCardsCount">0</span>
+                </div>
+                <div class="deck-stat-item">
+                    Mastered: <span id="masteredCardsCount">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Progress Indicator -->
+        <div class="progress-container">
+            <div id="progressBarFill" class="progress-bar-fill"></div>
+        </div>
+
+        <!-- Empty State (When Deck is empty) -->
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <div class="empty-icon">🃏</div>
+            <h2>No Flashcards in this Deck</h2>
+            <p style="color: var(--text-muted); margin: 0.8rem 0 1.5rem 0;">Get started by adding your first flashcard or switching decks!</p>
+            <button onclick="document.getElementById('addCardHeaderBtn').click()" class="btn btn-primary">
+                ➕ Add First Flashcard
+            </button>
+        </div>
+
+        <!-- 3D Flashcard Section -->
+        <div id="cardSection" style="display: flex; flex-direction: column; gap: 2rem; width: 100%;">
+            
+            <div class="flashcard-wrapper">
+                <div id="flashcard" class="flashcard" title="Click anywhere to flip card">
+                    
+                    <!-- Card Front -->
+                    <div class="card-face card-front">
+                        <div class="card-header">
+                            <div class="card-badges">
+                                <span id="cardCategoryBadge" class="badge badge-cat">Category</span>
+                                <span id="cardDiffBadge" class="badge badge-diff-medium">Medium</span>
+                            </div>
+                            <div class="card-tools">
+                                <button id="cardBookmarkBtn" class="icon-btn" title="Bookmark card">☆</button>
+                                <button id="editCardBtn" class="icon-btn" title="Edit flashcard">✏️</button>
+                                <button id="deleteCardBtn" class="icon-btn danger" title="Delete flashcard">🗑️</button>
+                            </div>
+                        </div>
+
+                        <div class="card-content">
+                            <span class="card-label">QUESTION</span>
+                            <div id="cardQuestionText" class="card-text">Loading question...</div>
+                        </div>
+
+                        <div class="card-footer">
+                            <div class="flip-hint">
+                                💡 Click or press <kbd>Space</kbd> to flip
+                            </div>
+                            <div style="font-size: 0.85rem; font-weight:700; color: var(--text-muted);">
+                                Card <span id="currentCardNum" style="color: #c084fc;">1</span> of <span id="totalCardsNum">1</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Back -->
+                    <div class="card-face card-back">
+                        <div class="card-header">
+                            <div class="card-badges">
+                                <span class="badge badge-cat" style="background: rgba(6, 182, 212, 0.2); color: #67e8f9; border-color: rgba(6, 182, 212, 0.3);">Answer View</span>
+                            </div>
+                            <div class="card-tools">
+                                <span style="font-size: 0.8rem; color: var(--text-dim); font-weight:600;">Click to return</span>
+                            </div>
+                        </div>
+
+                        <div class="card-content">
+                            <span class="card-label" style="color: #06b6d4;">ANSWER & EXPLANATION</span>
+                            <div id="cardAnswerText" class="card-text">Loading answer...</div>
+                        </div>
+
+                        <div class="card-footer">
+                            <div class="flip-hint">
+                                🔄 Click or press <kbd>Space</kbd> to flip back
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Card Controls Toolbar -->
+            <div class="card-controls-toolbar">
+                <div class="nav-buttons">
+                    <button id="prevCardBtn" class="btn btn-secondary nav-btn">
+                        <span>←</span> Previous
+                    </button>
+                    <button id="flipCardBtn" class="btn btn-primary" style="padding: 0.7rem 1.8rem;">
+                        🔄 Show Answer
+                    </button>
+                    <button id="nextCardBtn" class="btn btn-secondary nav-btn">
+                        Next <span>→</span>
+                    </button>
+                </div>
+
+                <!-- Self-Assessment Bar -->
+                <div class="assessment-bar">
+                    <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-right: 0.5rem;">Self Assessment:</span>
+                    <button id="markReviewBtn" class="btn btn-secondary btn-assess" style="border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">
+                        ❌ Needs Review
+                    </button>
+                    <button id="markMasteredBtn" class="btn btn-secondary btn-assess" style="border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7;">
+                        ✅ Got it Right!
+                    </button>
+                    <button id="shuffleBtn" class="icon-btn" style="width: 42px; height: 42px;" title="Shuffle deck">🔀</button>
+                    <button id="resetDeckBtn" class="icon-btn" style="width: 42px; height: 42px;" title="Reset deck progress">🔄</button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Add/Edit Flashcard Modal -->
+    <div id="cardModalOverlay" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="cardModalTitle" class="modal-title">Add New Flashcard</h3>
+                <button id="closeModalBtn" class="icon-btn">&times;</button>
+            </div>
+            
+            <form id="cardForm">
+                <div class="form-group">
+                    <label for="cardQuestionInput">Question / Prompt *</label>
+                    <textarea id="cardQuestionInput" class="form-textarea" placeholder="Enter the flashcard question..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="cardAnswerInput">Answer / Explanation *</label>
+                    <textarea id="cardAnswerInput" class="form-textarea" placeholder="Enter the detailed answer or explanation..." required></textarea>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="cardCategoryInput">Category Tag</label>
+                        <input type="text" id="cardCategoryInput" class="form-input" placeholder="e.g. Web Dev, Science">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cardDifficultyInput">Difficulty Level</label>
+                        <select id="cardDifficultyInput" class="form-select">
+                            <option value="Easy">Easy</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" id="cancelModalBtn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Flashcard</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Study Session Summary Modal -->
+    <div id="summaryModalOverlay" class="modal-overlay">
+        <div class="modal-card" style="text-align: center;">
+            <div style="font-size: 3rem; margin-bottom: 0.5rem;">🎉</div>
+            <h3 class="modal-title" style="margin-bottom: 1rem;">Deck Completed!</h3>
+            <p id="summaryScoreText" style="color: var(--text-muted); font-size: 1.05rem; line-height: 1.6; margin-bottom: 1.8rem;"></p>
+
+            <div class="modal-actions" style="justify-content: center; gap: 1rem;">
+                <button id="summaryCloseBtn" class="btn btn-secondary">Close</button>
+                <button id="summaryRestartBtn" class="btn btn-primary">🔄 Restart Deck</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Footer -->
+    <footer class="app-footer">
+        <p>CodeAlpha App Development Internship — <strong>Task 1: Flashcard Quiz App</strong></p>
+    </footer>
+
+    <!-- JavaScript Files -->
+    <script src="js/sampleData.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
